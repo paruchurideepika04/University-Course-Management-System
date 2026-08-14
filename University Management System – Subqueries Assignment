@@ -1,0 +1,1378 @@
+University Management System – Subqueries Assignment
+Objective
+Complete the following SQL tasks using Subqueries only.
+
+Part A: Single-Row Subqueries (15 Questions)
+1.	Display the student(s) whose total marks are equal to the highest total marks obtained in the university.
+SELECT s.student_id,
+       CONCAT(s.first_name,' ',s.last_name) AS student_name
+FROM Students s
+JOIN ExamResults er
+ON s.student_id = er.student_id
+GROUP BY s.student_id, student_name
+HAVING SUM(er.marks)=(
+    SELECT MAX(total_marks)
+    FROM(
+        SELECT SUM(marks) AS total_marks
+        FROM ExamResults
+        GROUP BY student_id  ) t
+);
+
+2.	Find the student(s) whose attendance percentage is equal to the lowest attendance percentage.
+SELECT s.student_id,
+       CONCAT(s.first_name,' ',s.last_name) AS student_name,
+       a.attendance_percentage
+FROM Students s
+JOIN Attendance a
+ON s.student_id=a.student_id
+WHERE a.attendance_percentage=
+(
+SELECT MIN(attendance_percentage)
+FROM Attendance
+);
+
+3.	Display the course having the maximum course fee.
+SELECT *
+FROM Courses
+WHERE course_fee=
+(SELECT MAX(course_fee)
+FROM Courses);
+4.	Find the faculty member who belongs to the department having the highest number of faculty members.
+SELECT *
+FROM Faculty
+WHERE dept_id=
+(SELECT dept_id
+FROM Faculty
+GROUP BY dept_id
+ORDER BY COUNT(*) DESC
+LIMIT 1);
+
+5.	Display students whose scholarship amount is equal to the highest scholarship amount.
+SELECT s.student_id,
+       CONCAT(s.first_name,' ',s.last_name) AS student_name,
+       ss.amount_awarded
+FROM Students s
+JOIN StudentScholarships ss
+ON s.student_id=ss.student_id
+WHERE ss.amount_awarded=
+(SELECT MAX(amount_awarded)
+FROM StudentScholarships);
+
+6.	Find the department whose average student marks are the highest.
+SELECT *
+FROM Departments
+WHERE dept_id=
+(SELECT s.dept_id
+FROM Students s
+JOIN ExamResults er
+ON s.student_id=er.student_id
+GROUP BY s.dept_id
+ORDER BY AVG(er.marks) DESC
+LIMIT 1);
+
+7.	Display the hostel room that has the highest room capacity.
+SELECT *
+FROM HostelRooms
+WHERE capacity=
+(SELECT MAX(capacity)
+FROM HostelRooms);
+
+8.	Find the student who borrowed the most recently issued library book.
+SELECT s.student_id,
+       CONCAT(s.first_name,' ',s.last_name) AS student_name
+FROM Students s
+JOIN BookIssues bi
+ON s.student_id=bi.student_id
+WHERE bi.issue_date=
+(SELECT MAX(issue_date)
+FROM BookIssues);
+
+9.	Display the examination conducted on the latest exam date.
+SELECT *
+FROM Exams
+WHERE exam_date=
+(SELECT MAX(exam_date)
+FROM Exams);
+
+10.	Find the company offering the highest placement package.
+SELECT *
+FROM PlacementCompanies
+WHERE company_id=
+(SELECT company_id
+FROM Placements
+ORDER BY package_lpa DESC
+LIMIT 1);
+
+11.	Display the course having the minimum number of enrolled students.
+SELECT *
+FROM Courses
+WHERE course_id=
+(SELECT course_id
+FROM Enrollments
+GROUP BY course_id
+ORDER BY COUNT(*) ASC
+LIMIT 1);
+
+12.	Find the department whose average attendance percentage is the lowest.
+SELECT *
+FROM Departments
+WHERE dept_id=
+(SELECT s.dept_id
+FROM Students s
+JOIN Attendance a
+ON s.student_id=a.student_id
+GROUP BY s.dept_id
+ORDER BY AVG(a.attendance_percentage)
+LIMIT 1);
+
+13.	Display students who obtained marks equal to the university average marks.
+SELECT s.student_id,
+       CONCAT(s.first_name,' ',s.last_name) AS student_name,
+       er.marks
+FROM Students s
+JOIN ExamResults er
+ON s.student_id=er.student_id
+WHERE er.marks=
+(SELECT AVG(marks)
+FROM ExamResults);
+
+14.	Find the faculty member assigned to the course with the highest course fee.
+SELECT *
+FROM Faculty
+WHERE faculty_id=
+(
+SELECT faculty_id
+FROM Courses
+WHERE course_fee=
+(SELECT MAX(course_fee)
+FROM Courses)
+);
+
+15.	Display the scholarship having the maximum scholarship amount.
+SELECT *
+FROM Scholarships
+WHERE amount=
+(SELECT MAX(amount)
+FROM Scholarships);
+
+
+Part B: Multi-Row Subqueries (15 Questions)
+Using IN
+1.	Display students who are enrolled in Computer Science or Artificial Intelligence courses.
+SELECT *
+FROM Students
+WHERE student_id IN
+(SELECT e.student_id
+  FROM Enrollments e
+  JOIN Courses c
+  ON e.course_id = c.course_id
+  WHERE c.course_name IN ('Computer Science','Artificial Intelligence')
+);
+
+2.	Find faculty members working in departments where more than five courses are offered.
+SELECT *
+FROM Faculty
+WHERE dept_id IN
+(
+    SELECT dept_id
+    FROM Courses
+    GROUP BY dept_id
+    HAVING COUNT(course_id) > 5
+);
+
+3.	Display books issued by students from the Mechanical department.
+SELECT *
+FROM LibraryBooks
+WHERE book_id IN
+(
+    SELECT bi.book_id
+    FROM BookIssues bi
+    WHERE bi.student_id IN
+    (
+        SELECT student_id
+        FROM Students
+        WHERE dept_id =
+        (
+            SELECT dept_id
+            FROM Departments
+            WHERE dept_name='Mechanical'
+        )
+    )
+);
+
+4.	Find students who received scholarships from either Merit Scholarship or Sports Scholarship.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM StudentScholarships
+    WHERE scholarship_id IN
+    (
+        SELECT scholarship_id
+        FROM Scholarships
+        WHERE scholarship_name IN
+        ('Merit Scholarship','Sports Scholarship')
+    )
+);
+
+
+Using NOT IN
+5.	Display students who have never borrowed any library books.
+SELECT *
+FROM Students
+WHERE student_id NOT IN
+(
+    SELECT student_id
+    FROM BookIssues
+);
+
+6.	Find courses that have never been enrolled by any student.
+SELECT *
+FROM Courses
+WHERE course_id NOT IN
+(
+    SELECT course_id
+    FROM Enrollments
+);
+
+7.	Display departments that have no faculty members.
+SELECT *
+FROM Departments
+WHERE dept_id NOT IN
+(
+    SELECT dept_id
+    FROM Faculty
+);
+
+8.	Find hostel rooms that have never been allocated.
+SELECT *
+FROM HostelRooms
+WHERE room_id NOT IN
+(
+    SELECT room_id
+    FROM StudentHostels
+);
+
+
+Using ANY
+9.	Display students whose marks are greater than the marks obtained by any student in the Civil department.
+SELECT s.student_id,
+       CONCAT(s.first_name,' ',s.last_name) AS student_name,
+       er.marks
+FROM Students s
+JOIN ExamResults er
+ON s.student_id=er.student_id
+WHERE er.marks > ANY
+(
+    SELECT er2.marks
+    FROM ExamResults er2
+    JOIN Students s2
+    ON er2.student_id=s2.student_id
+    WHERE s2.dept_id=
+    (
+        SELECT dept_id
+        FROM Departments
+        WHERE dept_name='Civil'
+    )
+);
+
+10.	Find courses whose fee is greater than any course offered in the Mechanical department.
+SELECT *
+FROM Courses
+WHERE course_fee > ANY
+(
+    SELECT course_fee
+    FROM Courses
+    WHERE dept_id=
+    (
+        SELECT dept_id
+        FROM Departments
+        WHERE dept_name='Mechanical'
+    )
+);
+
+11.	Display placement packages greater than any package offered by Startup companies.
+SELECT *
+FROM Placements
+WHERE package_lpa > ANY
+(
+    SELECT p.package_lpa
+    FROM Placements p
+    JOIN PlacementCompanies pc
+    ON p.company_id=pc.company_id
+    WHERE pc.industry='Startup'
+);
+
+
+Using ALL
+12.	Display students whose marks are greater than all students in the Electronics department.
+SELECT s.student_id,
+       CONCAT(s.first_name,' ',s.last_name) AS student_name,
+       er.marks
+FROM Students s
+JOIN ExamResults er
+ON s.student_id=er.student_id
+WHERE er.marks > ALL
+(
+    SELECT er2.marks
+    FROM ExamResults er2
+    JOIN Students s2
+    ON er2.student_id=s2.student_id
+    WHERE s2.dept_id=
+    (SELECT dept_id
+     FROM Departments
+     WHERE dept_name='Electronics' )
+);
+
+13.	Find the course having fees greater than all courses in the Commerce department.
+SELECT *
+FROM Courses
+WHERE course_fee > ALL
+(
+    SELECT course_fee
+    FROM Courses
+    WHERE dept_id=
+    (
+        SELECT dept_id
+        FROM Departments
+        WHERE dept_name='Commerce'
+    )
+);
+
+14.	Display scholarship amounts greater than all departmental average scholarship amounts.
+SELECT *
+FROM Scholarships
+WHERE amount > ALL
+(
+    SELECT AVG(ss.amount_awarded)
+    FROM StudentScholarships ss
+    JOIN Students s
+    ON ss.student_id=s.student_id
+    GROUP BY s.dept_id
+);
+
+15.	Find faculty salaries greater than all faculty members working in the Civil department.
+SELECT *
+FROM Faculty
+WHERE salary > ALL
+(
+    SELECT salary
+    FROM Faculty
+    WHERE dept_id=
+    (SELECT dept_id
+     FROM Departments
+     WHERE dept_name='Civil')
+);
+
+
+Part C: Subqueries in WHERE Clause (10 Questions)
+1.	Display students studying in the department having the highest number of students.
+SELECT *
+FROM Students
+WHERE dept_id =
+(
+    SELECT dept_id
+    FROM Students
+    GROUP BY dept_id
+    ORDER BY COUNT(student_id) DESC
+    LIMIT 1
+);
+
+2.	Find students enrolled in the course having the highest fee.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM Enrollments
+    WHERE course_id =
+    (
+        SELECT course_id
+        FROM Courses
+        WHERE course_fee =
+        (
+            SELECT MAX(course_fee)
+            FROM Courses
+        )
+    )
+);
+
+3.	Display faculty working in the department with the lowest average attendance.
+SELECT *
+FROM Faculty
+WHERE dept_id =
+(
+    SELECT s.dept_id
+    FROM Students s
+    JOIN Attendance a
+    ON s.student_id = a.student_id
+    GROUP BY s.dept_id
+    ORDER BY AVG(a.attendance_percentage)
+    LIMIT 1
+);
+
+4.	Find books issued by students who scored above 90 marks.
+SELECT *
+FROM LibraryBooks
+WHERE book_id IN
+(
+    SELECT book_id
+    FROM BookIssues
+    WHERE student_id IN
+    (
+        SELECT student_id
+        FROM ExamResults
+        WHERE marks > 90
+    )
+);
+
+5.	Display students staying in hostels having more than 100 rooms.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM StudentHostels
+    WHERE room_id IN
+    (
+        SELECT room_id
+        FROM HostelRooms
+        WHERE hostel_id IN
+        (
+            SELECT hostel_id
+            FROM HostelRooms
+            GROUP BY hostel_id
+            HAVING COUNT(room_id) > 100
+        )
+    )
+);
+
+6.	Find students placed in companies offering more than ₹10,00,000 salary packages.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM Placements
+    WHERE package_lpa > 1000000
+);
+
+7.	Display students who appeared in the latest examination.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM ExamResults
+    WHERE exam_id =
+    (
+        SELECT exam_id
+        FROM Exams
+        WHERE exam_date =
+        (
+            SELECT MAX(exam_date)
+            FROM Exams
+        )
+    )
+);
+
+8.	Find departments whose average student marks exceed the university average.
+SELECT *
+FROM Departments
+WHERE dept_id IN
+(
+    SELECT s.dept_id
+    FROM Students s
+    JOIN ExamResults er
+    ON s.student_id = er.student_id
+    GROUP BY s.dept_id
+    HAVING AVG(er.marks) >
+    (
+        SELECT AVG(marks)
+        FROM ExamResults
+    )
+);
+
+9.	Display courses belonging to the category having the maximum number of courses.
+SELECT *
+FROM Courses
+WHERE category_id =
+(
+    SELECT category_id
+    FROM Courses
+    GROUP BY category_id
+    ORDER BY COUNT(course_id) DESC
+    LIMIT 1
+);
+
+10.	Find students receiving the highest scholarship amount.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM StudentScholarships
+    WHERE amount_awarded =
+    (
+        SELECT MAX(amount_awarded)
+        FROM StudentScholarships
+    )
+);
+
+
+Part D: Subqueries in SELECT Clause (10 Questions)
+1.	Display every student along with the total number of departments in the university.
+SELECT
+    student_id,
+    CONCAT(first_name,' ',last_name) AS student_name,
+    (
+        SELECT COUNT(*)
+        FROM Departments
+    ) AS total_departments
+FROM Students;
+
+2.	Display each course along with the total number of enrolled students in the university.
+SELECT
+    course_id,
+    course_name,
+    (
+        SELECT COUNT(DISTINCT student_id)
+        FROM Enrollments
+    ) AS total_enrolled_students
+FROM Courses;
+
+3.	Display every faculty member along with the highest faculty salary.
+SELECT
+    faculty_id,
+    faculty_name,
+    salary,
+    (
+        SELECT MAX(salary)
+        FROM Faculty
+    ) AS highest_salary
+FROM Faculty;
+
+4.	Display every department along with the university average attendance percentage.
+SELECT
+    dept_id,
+    dept_name,
+    (
+        SELECT AVG(attendance_percentage)
+        FROM Attendance
+    ) AS university_average_attendance
+FROM Departments;
+
+5.	Display every student along with the total number of library books.
+SELECT
+    student_id,
+    CONCAT(first_name,' ',last_name) AS student_name,
+    (
+        SELECT COUNT(*)
+        FROM LibraryBooks
+    ) AS total_library_books
+FROM Students;
+
+6.	Display every hostel along with the total number of hostel rooms.
+SELECT
+    hostel_id,
+    hostel_name,
+    (
+        SELECT COUNT(*)
+        FROM HostelRooms
+    ) AS total_rooms
+FROM Hostels;
+
+7.	Display every company along with the highest placement package.
+SELECT
+    company_id,
+    company_name,
+    (
+        SELECT MAX(package_lpa)
+        FROM Placements
+    ) AS highest_package
+FROM PlacementCompanies;
+
+8.	Display every scholarship along with the highest scholarship amount.
+SELECT
+    scholarship_id,
+    scholarship_name,
+    amount,
+    (
+        SELECT MAX(amount)
+        FROM Scholarships
+    ) AS highest_scholarship_amount
+FROM Scholarships;
+
+9.	Display every examination along with the latest examination date.
+SELECT
+    exam_id,
+    exam_name,
+    exam_date,
+    (
+        SELECT MAX(exam_date)
+        FROM Exams
+    ) AS latest_exam_date
+FROM Exams;
+
+10.	Display every course along with the highest course fee.
+SELECT
+    course_id,
+    course_name,
+    course_fee,
+    (
+        SELECT MAX(course_fee)
+        FROM Courses
+    ) AS highest_course_fee
+FROM Courses;
+
+
+Part E: Subqueries in FROM Clause (Derived Tables) (10 Questions)
+1.	Display departments whose average marks exceed the university average.
+SELECT d.dept_id,
+       d.dept_name,
+       dm.avg_marks
+FROM Departments d
+JOIN
+(
+    SELECT s.dept_id,
+           AVG(er.marks) AS avg_marks
+    FROM Students s
+    JOIN ExamResults er
+    ON s.student_id = er.student_id
+    GROUP BY s.dept_id
+) dm
+ON d.dept_id = dm.dept_id
+WHERE dm.avg_marks >
+(
+    SELECT AVG(marks)
+    FROM ExamResults
+);
+
+2.	Find courses having enrollments above the average course enrollment.
+SELECT c.course_id,
+       c.course_name,
+       ce.total_students
+FROM Courses c
+JOIN
+(
+    SELECT course_id,
+           COUNT(student_id) AS total_students
+    FROM Enrollments
+    GROUP BY course_id
+) ce
+ON c.course_id = ce.course_id
+WHERE ce.total_students >
+(
+    SELECT AVG(total_count)
+    FROM
+    (
+        SELECT COUNT(student_id) AS total_count
+        FROM Enrollments
+        GROUP BY course_id
+    ) avg_enrollment
+);
+
+3.	Display faculty members from departments with above-average faculty count.
+SELECT f.*
+FROM Faculty f
+JOIN
+(
+    SELECT dept_id,
+           COUNT(*) AS faculty_count
+    FROM Faculty
+    GROUP BY dept_id
+) fc
+ON f.dept_id = fc.dept_id
+WHERE fc.faculty_count >
+(
+    SELECT AVG(total_faculty)
+    FROM
+    (
+        SELECT COUNT(*) AS total_faculty
+        FROM Faculty
+        GROUP BY dept_id
+    ) avg_faculty
+);
+
+4.	Find students from departments whose average attendance exceeds 80%.
+SELECT s.*
+FROM Students s
+JOIN
+(
+    SELECT st.dept_id,
+           AVG(a.attendance_percentage) AS avg_attendance
+    FROM Students st
+    JOIN Attendance a
+    ON st.student_id = a.student_id
+    GROUP BY st.dept_id
+) da
+ON s.dept_id = da.dept_id
+WHERE da.avg_attendance > 80;
+
+5.	Display companies whose average offered package exceeds the university average.
+SELECT pc.company_id,
+       pc.company_name,
+       cp.avg_package
+FROM PlacementCompanies pc
+JOIN
+(
+    SELECT company_id,
+           AVG(package_lpa) AS avg_package
+    FROM Placements
+    GROUP BY company_id
+) cp
+ON pc.company_id = cp.company_id
+WHERE cp.avg_package >
+(
+    SELECT AVG(package_lpa)
+    FROM Placements
+);
+
+6.	Find hostel buildings having occupancy greater than the average occupancy.
+SELECT h.hostel_id,
+       h.hostel_name,
+       ho.occupied_students
+FROM Hostels h
+JOIN
+(
+    SELECT hr.hostel_id,
+           COUNT(sh.student_id) AS occupied_students
+    FROM HostelRooms hr
+    JOIN StudentHostels sh
+    ON hr.room_id = sh.room_id
+    GROUP BY hr.hostel_id
+) ho
+ON h.hostel_id = ho.hostel_id
+WHERE ho.occupied_students >
+(
+    SELECT AVG(total_occupied)
+    FROM
+    (
+        SELECT COUNT(student_id) AS total_occupied
+        FROM StudentHostels
+        GROUP BY room_id
+    ) avg_occ
+);
+
+7.	Display departments whose total scholarship amount exceeds the university average.
+SELECT d.dept_id,
+       d.dept_name,
+       ds.total_amount
+FROM Departments d
+JOIN
+(
+    SELECT s.dept_id,
+           SUM(ss.amount_awarded) AS total_amount
+    FROM Students s
+    JOIN StudentScholarships ss
+    ON s.student_id = ss.student_id
+    GROUP BY s.dept_id
+) ds
+ON d.dept_id = ds.dept_id
+WHERE ds.total_amount >
+(
+    SELECT AVG(total_amount)
+    FROM
+    (
+        SELECT SUM(amount_awarded) AS total_amount
+        FROM StudentScholarships
+        GROUP BY student_id
+    ) avg_sch
+);
+
+8.	Find books issued more frequently than the average issue count.
+SELECT lb.book_id,
+       lb.book_title,
+       bi.issue_count
+FROM LibraryBooks lb
+JOIN
+(
+    SELECT book_id,
+           COUNT(*) AS issue_count
+    FROM BookIssues
+    GROUP BY book_id
+) bi
+ON lb.book_id = bi.book_id
+WHERE bi.issue_count >
+(
+    SELECT AVG(issue_total)
+    FROM
+    (
+        SELECT COUNT(*) AS issue_total
+        FROM BookIssues
+        GROUP BY book_id
+    ) avg_issue
+);
+
+9.	Display examination subjects whose average marks exceed 85.
+SELECT e.exam_id,
+       e.exam_name,
+       em.avg_marks
+FROM Exams e
+JOIN
+(
+    SELECT exam_id,
+           AVG(marks) AS avg_marks
+    FROM ExamResults
+    GROUP BY exam_id
+) em
+ON e.exam_id = em.exam_id
+WHERE em.avg_marks > 85;
+
+10.	Find placement companies recruiting more students than the average company recruitment.
+SELECT pc.company_id,
+       pc.company_name,
+       rc.total_students
+FROM PlacementCompanies pc
+JOIN
+(
+    SELECT company_id,
+           COUNT(student_id) AS total_students
+    FROM Placements
+    GROUP BY company_id
+) rc
+ON pc.company_id = rc.company_id
+WHERE rc.total_students >
+(
+    SELECT AVG(student_count)
+    FROM
+    (
+        SELECT COUNT(student_id) AS student_count
+        FROM Placements
+        GROUP BY company_id
+    ) avg_recruitment
+);
+
+
+Part F: Subqueries in HAVING Clause (10 Questions)
+1.	Display departments whose average marks are greater than the university average marks.
+SELECT
+    d.dept_id,
+    d.dept_name,
+    AVG(er.marks) AS average_marks
+FROM Departments d
+JOIN Students s
+ON d.dept_id = s.dept_id
+JOIN ExamResults er
+ON s.student_id = er.student_id
+GROUP BY d.dept_id, d.dept_name
+HAVING AVG(er.marks) >
+(
+    SELECT AVG(marks)
+    FROM ExamResults
+);
+
+2.	Find courses having enrollment greater than the average course enrollment.
+SELECT
+    c.course_id,
+    c.course_name,
+    COUNT(e.student_id) AS total_enrollment
+FROM Courses c
+JOIN Enrollments e
+ON c.course_id = e.course_id
+GROUP BY c.course_id, c.course_name
+HAVING COUNT(e.student_id) >
+(
+    SELECT AVG(enrollment_count)
+    FROM
+    (
+        SELECT COUNT(student_id) AS enrollment_count
+        FROM Enrollments
+        GROUP BY course_id
+    ) avg_enrollment
+);
+
+3.	Display hostels whose occupancy exceeds the average hostel occupancy.
+SELECT
+    h.hostel_id,
+    h.hostel_name,
+    COUNT(sh.student_id) AS occupied_students
+FROM Hostels h
+JOIN HostelRooms hr
+ON h.hostel_id = hr.hostel_id
+JOIN StudentHostels sh
+ON hr.room_id = sh.room_id
+GROUP BY h.hostel_id, h.hostel_name
+HAVING COUNT(sh.student_id) >
+(
+    SELECT AVG(occupancy)
+    FROM
+    (
+        SELECT COUNT(student_id) AS occupancy
+        FROM StudentHostels
+        GROUP BY room_id
+    ) avg_occ
+);
+
+4.	Find companies recruiting more students than the average company recruitment.
+SELECT
+    pc.company_id,
+    pc.company_name,
+    COUNT(p.student_id) AS recruited_students
+FROM PlacementCompanies pc
+JOIN Placements p
+ON pc.company_id = p.company_id
+GROUP BY pc.company_id, pc.company_name
+HAVING COUNT(p.student_id) >
+(
+    SELECT AVG(company_count)
+    FROM
+    (
+        SELECT COUNT(student_id) AS company_count
+        FROM Placements
+        GROUP BY company_id
+    ) avg_company
+);
+
+5.	Display faculty members handling more courses than the average faculty workload.
+SELECT
+    f.faculty_id,
+    f.faculty_name,
+    COUNT(c.course_id) AS total_courses
+FROM Faculty f
+JOIN Courses c
+ON f.faculty_id = c.faculty_id
+GROUP BY f.faculty_id, f.faculty_name
+HAVING COUNT(c.course_id) >
+(
+    SELECT AVG(course_count)
+    FROM
+    (
+        SELECT COUNT(course_id) AS course_count
+        FROM Courses
+        GROUP BY faculty_id
+    ) avg_courses
+);
+
+6.	Find scholarships awarded more frequently than the average scholarship distribution.
+SELECT
+    sc.scholarship_id,
+    sc.scholarship_name,
+    COUNT(ss.student_id) AS total_awards
+FROM Scholarships sc
+JOIN StudentScholarships ss
+ON sc.scholarship_id = ss.scholarship_id
+GROUP BY sc.scholarship_id, sc.scholarship_name
+HAVING COUNT(ss.student_id) >
+(
+    SELECT AVG(award_count)
+    FROM
+    (
+        SELECT COUNT(student_id) AS award_count
+        FROM StudentScholarships
+        GROUP BY scholarship_id
+    ) avg_awards
+);
+
+7.	Display departments whose average attendance exceeds the university average.
+SELECT
+    d.dept_id,
+    d.dept_name,
+    AVG(a.attendance_percentage) AS average_attendance
+FROM Departments d
+JOIN Students s
+ON d.dept_id = s.dept_id
+JOIN Attendance a
+ON s.student_id = a.student_id
+GROUP BY d.dept_id, d.dept_name
+HAVING AVG(a.attendance_percentage) >
+(
+    SELECT AVG(attendance_percentage)
+    FROM Attendance
+);
+
+8.	Find examination subjects whose average marks exceed the average examination marks.
+SELECT
+    e.exam_id,
+    e.exam_name,
+    AVG(er.marks) AS average_marks
+FROM Exams e
+JOIN ExamResults er
+ON e.exam_id = er.exam_id
+GROUP BY e.exam_id, e.exam_name
+HAVING AVG(er.marks) >
+(
+    SELECT AVG(avg_marks)
+    FROM
+    (
+        SELECT AVG(marks) AS avg_marks
+        FROM ExamResults
+        GROUP BY exam_id
+    ) exam_avg
+);
+
+9.	Display library books issued more frequently than the average issued book.
+SELECT
+    lb.book_id,
+    lb.book_title,
+    COUNT(bi.issue_id) AS total_issues
+FROM LibraryBooks lb
+JOIN BookIssues bi
+ON lb.book_id = bi.book_id
+GROUP BY lb.book_id, lb.book_title
+HAVING COUNT(bi.issue_id) >
+(
+    SELECT AVG(issue_count)
+    FROM
+    (
+        SELECT COUNT(issue_id) AS issue_count
+        FROM BookIssues
+        GROUP BY book_id
+    ) avg_issue
+);
+
+10.	Find hostel rooms allocated more frequently than the average room allocation.
+SELECT
+    hr.room_id,
+    hr.room_number,
+    COUNT(sh.student_id) AS allocation_count
+FROM HostelRooms hr
+JOIN StudentHostels sh
+ON hr.room_id = sh.room_id
+GROUP BY hr.room_id, hr.room_number
+HAVING COUNT(sh.student_id) >
+(
+    SELECT AVG(room_count)
+    FROM
+    (
+        SELECT COUNT(student_id) AS room_count
+        FROM StudentHostels
+        GROUP BY room_id
+    ) avg_room
+);
+
+
+Part G: Nested Subqueries (10 Questions)
+1.	Display students enrolled in the course having the highest enrollment among departments with more than five faculty members.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM Enrollments
+    WHERE course_id =
+    (
+        SELECT course_id
+        FROM Enrollments
+        WHERE course_id IN
+        (
+            SELECT course_id
+            FROM Courses
+            WHERE dept_id IN
+            (
+                SELECT dept_id
+                FROM Faculty
+                GROUP BY dept_id
+                HAVING COUNT(faculty_id) > 5
+            )
+        )
+        GROUP BY course_id
+        ORDER BY COUNT(student_id) DESC
+        LIMIT 1
+    )
+);
+
+2.	Find departments where students obtained the highest average marks among departments offering more than five courses.
+SELECT *
+FROM Departments
+WHERE dept_id =
+(
+    SELECT dept_id
+    FROM
+    (
+        SELECT s.dept_id,
+               AVG(er.marks) AS avg_marks
+        FROM Students s
+        JOIN ExamResults er
+        ON s.student_id = er.student_id
+        WHERE s.dept_id IN
+        (
+            SELECT dept_id
+            FROM Courses
+            GROUP BY dept_id
+            HAVING COUNT(course_id) > 5
+        )
+        GROUP BY s.dept_id
+        ORDER BY avg_marks DESC
+        LIMIT 1
+    ) t
+);
+
+3.	Display faculty assigned to the course having the highest fee within the department with the highest student count.
+SELECT *
+FROM Faculty
+WHERE faculty_id =
+(
+    SELECT faculty_id
+    FROM Courses
+    WHERE course_fee =
+    (
+        SELECT MAX(course_fee)
+        FROM Courses
+        WHERE dept_id =
+        (
+            SELECT dept_id
+            FROM Students
+            GROUP BY dept_id
+            ORDER BY COUNT(student_id) DESC
+            LIMIT 1
+        )
+    )
+);
+
+4.	Find students who borrowed books from the library section having the highest number of books.
+SELECT *
+FROM Students
+WHERE student_id IN
+(
+    SELECT student_id
+    FROM BookIssues
+    WHERE book_id IN
+    (
+        SELECT book_id
+        FROM LibraryBooks
+        WHERE category_id =
+        (
+            SELECT category_id
+            FROM LibraryBooks
+            GROUP BY category_id
+            ORDER BY COUNT(book_id) DESC
+            LIMIT 1
+        )
+    )
+);
+
+5.	Display companies recruiting students from the department having the highest placement percentage.
+SELECT *
+FROM PlacementCompanies
+WHERE company_id IN
+(
+    SELECT company_id
+    FROM Placements
+    WHERE student_id IN
+    (
+        SELECT student_id
+        FROM Students
+        WHERE dept_id =
+        (
+            SELECT dept_id
+            FROM Placements p
+            JOIN Students s
+            ON p.student_id = s.student_id
+            GROUP BY s.dept_id
+            ORDER BY COUNT(*) DESC
+            LIMIT 1
+        )
+    )
+);
+6.	Find the scholarship awarded to students from the department having the highest average attendance.
+SELECT *
+FROM Scholarships
+WHERE scholarship_id IN
+(
+    SELECT scholarship_id
+    FROM StudentScholarships
+    WHERE student_id IN
+    (
+        SELECT student_id
+        FROM Students
+        WHERE dept_id =
+        (
+            SELECT s.dept_id
+            FROM Students s
+            JOIN Attendance a
+            ON s.student_id = a.student_id
+            GROUP BY s.dept_id
+            ORDER BY AVG(a.attendance_percentage) DESC
+            LIMIT 1
+        )
+    )
+);
+
+7.	Display hostel rooms occupied by students from the department having the highest average marks.
+SELECT *
+FROM HostelRooms
+WHERE room_id IN
+(
+    SELECT room_id
+    FROM StudentHostels
+    WHERE student_id IN
+    (
+        SELECT student_id
+        FROM Students
+        WHERE dept_id =
+        (
+            SELECT s.dept_id
+            FROM Students s
+            JOIN ExamResults er
+            ON s.student_id = er.student_id
+            GROUP BY s.dept_id
+            ORDER BY AVG(er.marks) DESC
+            LIMIT 1
+        )
+    )
+);
+
+8.	Find examinations conducted for the course with the highest enrollment.
+SELECT *
+FROM Exams
+WHERE course_id =
+(
+    SELECT course_id
+    FROM Enrollments
+    GROUP BY course_id
+    ORDER BY COUNT(student_id) DESC
+    LIMIT 1
+);
+
+9.	Display books borrowed by students who obtained the highest marks in their department.
+SELECT *
+FROM LibraryBooks
+WHERE book_id IN
+(
+    SELECT book_id
+    FROM BookIssues
+    WHERE student_id IN
+    (
+        SELECT student_id
+        FROM ExamResults
+        WHERE marks =
+        (
+            SELECT MAX(marks)
+            FROM ExamResults
+        )
+    )
+);
+
+10.	Find departments whose average placement package is greater than the university average placement package.
+SELECT *
+FROM Departments
+WHERE dept_id IN
+(
+    SELECT s.dept_id
+    FROM Students s
+    JOIN Placements p
+    ON s.student_id = p.student_id
+    GROUP BY s.dept_id
+    HAVING AVG(p.package_lpa) >
+    (
+        SELECT AVG(package_lpa)
+        FROM Placements
+    )
+);
+
+
+Part H: Scalar Subqueries (10 Questions)
+1.	Display each student along with the university average marks.
+SELECT
+    student_id,
+    CONCAT(first_name,' ',last_name) AS student_name,
+    (
+        SELECT ROUND(AVG(marks),2)
+        FROM ExamResults
+    ) AS university_average_marks
+FROM Students;
+
+2.	Display every course along with the highest course fee.
+SELECT
+    course_id,
+    course_name,
+    course_fee,
+    (
+        SELECT MAX(course_fee)
+        FROM Courses
+    ) AS highest_course_fee
+FROM Courses;
+
+3.	Display every faculty member along with the average faculty salary.
+SELECT
+    faculty_id,
+    faculty_name,
+    salary,
+    (
+        SELECT ROUND(AVG(salary),2)
+        FROM Faculty
+    ) AS average_faculty_salary
+FROM Faculty;
+
+4.	Display every department along with the total number of students in the university.
+SELECT
+    dept_id,
+    dept_name,
+    (
+        SELECT COUNT(*)
+        FROM Students
+    ) AS total_students
+FROM Departments;
+
+5.	Display every company along with the maximum placement package.
+SELECT
+    company_id,
+    company_name,
+    (
+        SELECT MAX(package_lpa)
+        FROM Placements
+    ) AS highest_package
+FROM PlacementCompanies;
+
+6.	Display every scholarship along with the highest scholarship amount.
+SELECT
+    scholarship_id,
+    scholarship_name,
+    amount,
+    (
+        SELECT MAX(amount)
+        FROM Scholarships
+    ) AS highest_scholarship_amount
+FROM Scholarships;
+
+7.	Display every hostel along with the average hostel occupancy.
+SELECT
+    hostel_id,
+    hostel_name,
+    (
+        SELECT ROUND(AVG(room_count),2)
+        FROM
+        (
+            SELECT COUNT(student_id) AS room_count
+            FROM StudentHostels
+            GROUP BY room_id
+        ) occupancy
+    ) AS average_hostel_occupancy
+FROM Hostels;
+
+8.	Display every library book along with the total number of issued books.
+SELECT
+    book_id,
+    book_title,
+    (
+        SELECT COUNT(*)
+        FROM BookIssues
+    ) AS total_books_issued
+FROM LibraryBooks;
+
+9.	Display every examination along with the latest examination date.
+SELECT
+    exam_id,
+    exam_name,
+    exam_date,
+    (
+        SELECT MAX(exam_date)
+        FROM Exams
+    ) AS latest_exam_date
+FROM Exams;
+
+10.	Display every student along with the average attendance percentage of the university.
+SELECT
+    student_id,
+    CONCAT(first_name,' ',last_name) AS student_name,
+    (
+        SELECT ROUND(AVG(attendance_percentage),2)
+        FROM Attendance
+    ) AS university_average_attendance
+FROM Students;
+
+
+
+
